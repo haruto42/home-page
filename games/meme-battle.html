@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>update</title>
+<style>
+	body {
+		font-family: sans-serif;
+		max-width: 420px;
+		margin: 0 auto;
+		padding: 1.5rem 1rem;
+		background: #f4f6fa;
+		color: #223;
+	}
+
+	h1 {
+		font-size: 1.2rem;
+	}
+
+	button {
+		font-size: 1rem;
+		padding: 0.7rem 1rem;
+		margin: 0.3rem 0.3rem 0 0;
+		border: 1px solid #d3d9e8;
+		border-radius: 10px;
+		background: #fff;
+		cursor: pointer;
+	}
+
+	#out {
+		margin-top: 1rem;
+		word-break: break-all;
+	}
+</style>
+</head>
+<body>
+<h1>ミームバトル 更新</h1>
+<div id="out">パスワードを入力してください…</div>
+<div id="btns"></div>
+
+<script>
+(function () {
+	var ENDPOINT = "https://script.google.com/macros/s/AKfycbwL6u_n6E8waepb5sXQ-bT5E0qLkoaOv5sfpoQBURPDX7DaocyfcfN4vJ2HavEqFXbE/exec";
+	var APP = "memeBattle"; // gas-server.gs の APP_FILES のキー
+	var out = document.getElementById("out");
+	var btns = document.getElementById("btns");
+
+	function addButton(label, onClick) {
+		var b = document.createElement("button");
+		b.textContent = label;
+		b.addEventListener("click", onClick);
+		btns.appendChild(b);
+	}
+
+	function openHtml(dataUrl) {
+		var b64 = dataUrl.replace(/^data:.*;base64,/, "");
+		var html = decodeURIComponent(
+			atob(b64)
+				.split("")
+				.map(function (c) { return "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2); })
+				.join("")
+		);
+		document.open();
+		document.write(html);
+		document.close();
+	}
+
+	function start() {
+		var pw = prompt("パスワードを入力してください");
+		if (pw === null) {
+			out.textContent = "キャンセルしました。再読み込みでやり直せます。";
+			return;
+		}
+		out.textContent = "取得中…";
+
+		fetch(ENDPOINT, {
+			method: "POST",
+			headers: { "Content-Type": "text/plain" },
+			body: JSON.stringify({ action: "getApp", app: APP, password: pw }),
+		})
+			.then(function (r) { return r.json(); })
+			.then(function (d) {
+				if (d.type !== "app-ok") {
+					out.textContent = "エラー: " + (d.message || JSON.stringify(d));
+					addButton("もう一度", function () { location.reload(); });
+					return;
+				}
+				var dataUrl = d.data.indexOf("data:") === 0 ? d.data : "data:text/html;base64," + d.data;
+				try {
+					openHtml(dataUrl);
+				} catch (e) {
+					out.textContent = "表示できませんでした: " + e;
+					addButton("もう一度", function () { location.reload(); });
+				}
+			})
+			.catch(function (err) {
+				out.textContent = "通信エラー: " + err;
+				addButton("もう一度", function () { location.reload(); });
+			});
+	}
+
+	start();
+})();
+</script>
+</body>
+</html>
