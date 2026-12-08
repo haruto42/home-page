@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>ゲームサービス</title>
+<style>
+	body {
+		font-family: sans-serif;
+		margin: 0;
+		padding: 1.5rem 1rem;
+		background: #f4f6fa;
+		color: #223;
+	}
+
+	#out {
+		word-break: break-all;
+	}
+
+	button {
+		font-size: 1rem;
+		padding: 0.7rem 1rem;
+		border: 1px solid #d3d9e8;
+		border-radius: 10px;
+		background: #fff;
+		cursor: pointer;
+	}
+</style>
+</head>
+<body>
+<p id="out">読み込み中…</p>
+<button id="retry" hidden>もう一度</button>
+
+<script>
+// GAS から最新のゲームサービスを取ってきて表示するだけのページ
+(function () {
+	var ENDPOINT = "https://script.google.com/macros/s/AKfycbwL6u_n6E8waepb5sXQ-bT5E0qLkoaOv5sfpoQBURPDX7DaocyfcfN4vJ2HavEqFXbE/exec";
+	var out = document.getElementById("out");
+	var retry = document.getElementById("retry");
+
+	function fail(message) {
+		out.textContent = message;
+		retry.hidden = false;
+	}
+
+	retry.addEventListener("click", function () { location.reload(); });
+
+	fetch(ENDPOINT, {
+		method: "POST",
+		headers: { "Content-Type": "text/plain" },
+		body: JSON.stringify({ action: "getApp", app: "gameService" }),
+	})
+		.then(function (r) { return r.json(); })
+		.then(function (d) {
+			if (d.type !== "app-ok") {
+				fail("エラー: " + (d.message || JSON.stringify(d)));
+				return;
+			}
+			var bytes = atob(d.data.replace(/^data:.*;base64,/, ""));
+			var html = new TextDecoder().decode(Uint8Array.from(bytes, function (c) { return c.charCodeAt(0); }));
+			document.open();
+			document.write(html);
+			document.close();
+		})
+		.catch(function (err) {
+			fail("通信エラー: " + err);
+		});
+})();
+</script>
+</body>
+</html>
